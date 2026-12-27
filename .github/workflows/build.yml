@@ -1,0 +1,37 @@
+name: Build MacEeeOS
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [projeto.sh, ".github/workflows/build.yml"]
+permissions:
+  contents: write
+jobs:
+  iso:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v5
+      - name: Montar a árvore do projeto
+        run: bash projeto.sh arvore
+      - name: Compilar a ISO num Debian 12
+        run: docker run --rm --privileged -v "$PWD/arvore:/src" debian:bookworm bash /src/build.sh
+      - name: Publicar a ISO em Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd arvore/out
+          gh release create "build-$GITHUB_RUN_NUMBER" MacEeeOS_v0.1.iso MacEeeOS_v0.1.iso.sha256 \
+            --repo "$GITHUB_REPOSITORY" --prerelease --title "MacEeeOS v0.1 (build $GITHUB_RUN_NUMBER, sem teste em hardware)"
+      - name: Teste de boot BIOS (capturas de tela)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86
+          sudo bash arvore/tools/smoke-test.sh arvore/out/MacEeeOS_v0.1.iso telas
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: logs-e-capturas
+          path: |
+            telas/
+            arvore/out/build.log
