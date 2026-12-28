@@ -194,7 +194,7 @@ lb config \
   --image-name MacEeeOS_v0.1 \
   --iso-volume "MacEeeOS 0.1" \
   --iso-application "MacEeeOS v0.1" \
-  --bootappend-live "boot=live components quiet splash locales=pt_BR.UTF-8 keyboard-layouts=br timezone=America/Sao_Paulo hostname=maceeeos username=maceeeos" \
+  --bootappend-live "boot=live components quiet splash locales=pt_BR.UTF-8 keyboard-layouts=br timezone=America/Sao_Paulo hostname=maceeeos username=maceeeos user-fullname=MacEeeOS" \
   --bootappend-install "locale=pt_BR.UTF-8 keymap=br"
 
 cp -a "$ROOT"/live/{package-lists,hooks,includes.chroot,includes.installer} config/
@@ -390,6 +390,16 @@ cat > "$D/live/art/6-logo_debian_dark.svg" <<'__FIM_ARQUIVO__'
 </svg><text x="440" y="50" font-family="Inter,DejaVu Sans,sans-serif" font-size="32" font-weight="600" fill="#f2f7f4" text-anchor="middle">MacEeeOS v0.1</text></svg>
 __FIM_ARQUIVO__
 mkdir -p "$D/live/art"
+cat > "$D/live/art/7-face.svg" <<'__FIM_ARQUIVO__'
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 512 512">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c7ff8a"/><stop offset=".48" stop-color="#65d64b"/><stop offset="1" stop-color="#168a46"/></linearGradient></defs>
+<path d="M252 112C250 80 258 48 280 26" fill="none" stroke="#8a6a3b" stroke-width="18" stroke-linecap="round"/>
+<path d="M270 68C300 30 352 26 390 46C360 90 308 98 270 68Z" fill="#3f9140"/>
+<path d="M256 100C212 100 190 136 184 184C178 232 164 252 134 284C106 314 92 350 96 388C104 456 170 492 256 492C342 492 408 456 416 388C420 350 406 314 378 284C348 252 334 232 328 184C322 136 300 100 256 100Z" fill="url(#g)"/>
+<path d="M140 370C136 340 152 312 176 288C196 266 206 246 212 214C224 254 210 286 188 310C168 332 154 352 160 394C150 390 142 382 140 370Z" fill="#fff" opacity=".35"/>
+</svg>
+__FIM_ARQUIVO__
+mkdir -p "$D/live/art"
 cat > "$D/live/art/lista.txt" <<'__FIM_ARQUIVO__'
 0-wallpaper includes.chroot/usr/share/backgrounds/maceeeos/wallpaper.png
 1-greeter includes.chroot/usr/share/backgrounds/maceeeos/greeter.png
@@ -398,6 +408,7 @@ cat > "$D/live/art/lista.txt" <<'__FIM_ARQUIVO__'
 4-bar-fg includes.chroot/usr/share/plymouth/themes/maceeeos/bar-fg.png
 5-logo_debian includes.installer/usr/share/graphics/logo_debian.png
 6-logo_debian_dark includes.installer/usr/share/graphics/logo_debian_dark.png
+7-face includes.chroot/etc/skel/.face
 __FIM_ARQUIVO__
 mkdir -p "$D/live/hooks"
 cat > "$D/live/hooks/9000-maceeeos.hook.chroot" <<'__FIM_ARQUIVO__'
@@ -411,6 +422,7 @@ plymouth-set-default-theme maceeeos
 update-initramfs -u
 glib-compile-schemas /usr/share/glib-2.0/schemas
 gtk-update-icon-cache -f /usr/share/icons/hicolor || true
+gtk-update-icon-cache -f /usr/share/icons/maceeeos || true
 __FIM_ARQUIVO__
 mkdir -p "$D/live/includes.chroot/etc/default/grub.d"
 cat > "$D/live/includes.chroot/etc/default/grub.d/maceeeos.cfg" <<'__FIM_ARQUIVO__'
@@ -425,7 +437,7 @@ mkdir -p "$D/live/includes.chroot/etc/lightdm"
 cat > "$D/live/includes.chroot/etc/lightdm/lightdm-gtk-greeter.conf" <<'__FIM_ARQUIVO__'
 [greeter]
 theme-name=maceeeos
-icon-theme-name=Papirus-Dark
+icon-theme-name=maceeeos
 font-name=Inter 10
 background=/usr/share/backgrounds/maceeeos/greeter.png
 user-background=false
@@ -440,6 +452,14 @@ cat > "$D/live/includes.chroot/etc/skel/.config/autostart/maceeeos-first-login.d
 Type=Application
 Name=Papel de parede MacEeeOS
 Exec=/usr/local/bin/maceeeos-first-login
+OnlyShowIn=XFCE;
+__FIM_ARQUIVO__
+mkdir -p "$D/live/includes.chroot/etc/skel/.config/autostart"
+cat > "$D/live/includes.chroot/etc/skel/.config/autostart/picom.desktop" <<'__FIM_ARQUIVO__'
+[Desktop Entry]
+Type=Application
+Name=Animacoes MacEeeOS
+Exec=picom
 OnlyShowIn=XFCE;
 __FIM_ARQUIVO__
 mkdir -p "$D/live/includes.chroot/etc/skel/.config/autostart"
@@ -458,10 +478,25 @@ Name=Agente de senha
 Exec=/usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1
 OnlyShowIn=XFCE;
 __FIM_ARQUIVO__
+mkdir -p "$D/live/includes.chroot/etc/skel/.config"
+cat > "$D/live/includes.chroot/etc/skel/.config/picom.conf" <<'__FIM_ARQUIVO__'
+backend = "xrender";
+shadow = false;
+fading = true;
+fade-in-step = 0.07;
+fade-out-step = 0.07;
+fade-delta = 16;
+vsync = false;
+__FIM_ARQUIVO__
 mkdir -p "$D/live/includes.chroot/etc/skel/.config/plank/dock1/launchers"
 cat > "$D/live/includes.chroot/etc/skel/.config/plank/dock1/launchers/firefox-esr.dockitem" <<'__FIM_ARQUIVO__'
 [PlankDockItemPreferences]
 Launcher=file:///usr/share/applications/firefox-esr.desktop
+__FIM_ARQUIVO__
+mkdir -p "$D/live/includes.chroot/etc/skel/.config/plank/dock1/launchers"
+cat > "$D/live/includes.chroot/etc/skel/.config/plank/dock1/launchers/launchpad.dockitem" <<'__FIM_ARQUIVO__'
+[PlankDockItemPreferences]
+Launcher=file:///usr/share/applications/maceeeos-launchpad.desktop
 __FIM_ARQUIVO__
 mkdir -p "$D/live/includes.chroot/etc/skel/.config/plank/dock1/launchers"
 cat > "$D/live/includes.chroot/etc/skel/.config/plank/dock1/launchers/settings.dockitem" <<'__FIM_ARQUIVO__'
@@ -471,7 +506,7 @@ __FIM_ARQUIVO__
 mkdir -p "$D/live/includes.chroot/etc/skel/.config/plank/dock1/launchers"
 cat > "$D/live/includes.chroot/etc/skel/.config/plank/dock1/launchers/software.dockitem" <<'__FIM_ARQUIVO__'
 [PlankDockItemPreferences]
-Launcher=file:///usr/share/applications/synaptic.desktop
+Launcher=file:///usr/share/applications/org.gnome.Software.desktop
 __FIM_ARQUIVO__
 mkdir -p "$D/live/includes.chroot/etc/skel/.config/plank/dock1/launchers"
 cat > "$D/live/includes.chroot/etc/skel/.config/plank/dock1/launchers/terminal.dockitem" <<'__FIM_ARQUIVO__'
@@ -497,12 +532,24 @@ cat > "$D/live/includes.chroot/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml
 </channel>
 __FIM_ARQUIVO__
 mkdir -p "$D/live/includes.chroot/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml"
+cat > "$D/live/includes.chroot/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml" <<'__FIM_ARQUIVO__'
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xfce4-desktop" version="1.0">
+  <property name="desktop-icons" type="empty">
+    <property name="file-icons" type="empty">
+      <property name="show-filesystem" type="bool" value="false"/>
+      <property name="show-removable" type="bool" value="false"/>
+    </property>
+  </property>
+</channel>
+__FIM_ARQUIVO__
+mkdir -p "$D/live/includes.chroot/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml"
 cat > "$D/live/includes.chroot/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml" <<'__FIM_ARQUIVO__'
 <?xml version="1.0" encoding="UTF-8"?>
 <channel name="xfce4-keyboard-shortcuts" version="1.0">
   <property name="commands" type="empty">
     <property name="custom" type="empty">
-      <property name="&lt;Super&gt;space" type="string" value="xfce4-appfinder"/>
+      <property name="&lt;Super&gt;space" type="string" value="rofi -show drun -icon-theme maceeeos -theme /usr/share/maceeeos/launchpad.rasi"/>
       <property name="&lt;Super&gt;e" type="string" value="thunar"/>
       <property name="&lt;Super&gt;t" type="string" value="xfce4-terminal"/>
     </property>
@@ -530,8 +577,11 @@ cat > "$D/live/includes.chroot/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml
     </property>
   </property>
   <property name="plugins" type="empty">
-    <property name="plugin-1" type="string" value="whiskermenu">
+    <property name="plugin-1" type="string" value="applicationsmenu">
       <property name="button-icon" type="string" value="maceeeos-pear"/>
+      <property name="show-button-title" type="bool" value="false"/>
+      <property name="custom-menu" type="bool" value="true"/>
+      <property name="custom-menu-file" type="string" value="/usr/share/maceeeos/pera.menu"/>
     </property>
     <property name="plugin-2" type="string" value="separator">
       <property name="expand" type="bool" value="true"/>
@@ -557,7 +607,7 @@ cat > "$D/live/includes.chroot/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml
   <property name="general" type="empty">
     <property name="theme" type="string" value="Arc-Dark"/>
     <property name="button_layout" type="string" value="CHM|O"/>
-    <property name="use_compositing" type="bool" value="true"/>
+    <property name="use_compositing" type="bool" value="false"/>
     <property name="show_frame_shadow" type="bool" value="false"/>
     <property name="show_popup_shadow" type="bool" value="false"/>
     <property name="show_dock_shadow" type="bool" value="false"/>
@@ -570,7 +620,7 @@ cat > "$D/live/includes.chroot/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml
 <channel name="xsettings" version="1.0">
   <property name="Net" type="empty">
     <property name="ThemeName" type="string" value="Arc-Dark"/>
-    <property name="IconThemeName" type="string" value="Papirus-Dark"/>
+    <property name="IconThemeName" type="string" value="maceeeos"/>
   </property>
   <property name="Gtk" type="empty">
     <property name="FontName" type="string" value="Inter 9"/>
@@ -609,6 +659,15 @@ for m in $(xrandr --query | awk '/ connected/{print $1}'); do
 done
 touch "$flag"
 __FIM_ARQUIVO__
+mkdir -p "$D/live/includes.chroot/usr/share/applications"
+cat > "$D/live/includes.chroot/usr/share/applications/maceeeos-launchpad.desktop" <<'__FIM_ARQUIVO__'
+[Desktop Entry]
+Type=Application
+Name=Aplicativos
+Exec=rofi -show drun -icon-theme maceeeos -theme /usr/share/maceeeos/launchpad.rasi
+Icon=maceeeos-launchpad
+Categories=Utility;
+__FIM_ARQUIVO__
 mkdir -p "$D/live/includes.chroot/usr/share/glib-2.0/schemas"
 cat > "$D/live/includes.chroot/usr/share/glib-2.0/schemas/90_maceeeos.gschema.override" <<'__FIM_ARQUIVO__'
 [net.launchpad.plank.dock.settings]
@@ -616,9 +675,11 @@ position='bottom'
 alignment='center'
 icon-size=42
 hide-mode='intelligent'
-zoom-enabled=false
+zoom-enabled=true
+zoom-percent=150
+lock-items=false
 theme='Transparent'
-dock-items=['firefox-esr.dockitem','thunar.dockitem','settings.dockitem','terminal.dockitem','software.dockitem','trash.dockitem']
+dock-items=['launchpad.dockitem', 'firefox-esr.dockitem','thunar.dockitem','settings.dockitem','terminal.dockitem','software.dockitem','trash.dockitem']
 __FIM_ARQUIVO__
 mkdir -p "$D/live/includes.chroot/usr/share/icons/hicolor/scalable/apps"
 cat > "$D/live/includes.chroot/usr/share/icons/hicolor/scalable/apps/maceeeos-pear.svg" <<'__FIM_ARQUIVO__'
@@ -629,6 +690,56 @@ cat > "$D/live/includes.chroot/usr/share/icons/hicolor/scalable/apps/maceeeos-pe
 <path d="M256 100C212 100 190 136 184 184C178 232 164 252 134 284C106 314 92 350 96 388C104 456 170 492 256 492C342 492 408 456 416 388C420 350 406 314 378 284C348 252 334 232 328 184C322 136 300 100 256 100Z" fill="url(#g)"/>
 <path d="M140 370C136 340 152 312 176 288C196 266 206 246 212 214C224 254 210 286 188 310C168 332 154 352 160 394C150 390 142 382 140 370Z" fill="#fff" opacity=".35"/>
 </svg>
+__FIM_ARQUIVO__
+mkdir -p "$D/live/includes.chroot/usr/share/icons/maceeeos"
+cat > "$D/live/includes.chroot/usr/share/icons/maceeeos/index.theme" <<'__FIM_ARQUIVO__'
+[Icon Theme]
+Name=MacEeeOS
+Comment=Icones arredondados do MacEeeOS
+Inherits=Papirus-Dark,hicolor
+Directories=scalable/apps,scalable/places
+
+[scalable/apps]
+Size=48
+MinSize=16
+MaxSize=256
+Type=Scalable
+Context=Applications
+
+[scalable/places]
+Size=48
+MinSize=16
+MaxSize=256
+Type=Scalable
+Context=Places
+__FIM_ARQUIVO__
+mkdir -p "$D/live/includes.chroot/usr/share/icons/maceeeos/scalable/apps"
+cat > "$D/live/includes.chroot/usr/share/icons/maceeeos/scalable/apps/maceeeos-launchpad.svg" <<'__FIM_ARQUIVO__'
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f4f6f8"/><stop offset="1" stop-color="#cfd5dc"/></linearGradient></defs><rect x="6" y="6" width="116" height="116" rx="28" fill="url(#g)"/><rect x="30" y="30" width="18" height="18" rx="5" fill="#ff6b5e"/><rect x="55" y="30" width="18" height="18" rx="5" fill="#ffb23e"/><rect x="80" y="30" width="18" height="18" rx="5" fill="#ffe14d"/><rect x="30" y="55" width="18" height="18" rx="5" fill="#65d64b"/><rect x="55" y="55" width="18" height="18" rx="5" fill="#35c7b5"/><rect x="80" y="55" width="18" height="18" rx="5" fill="#4aa8ff"/><rect x="30" y="80" width="18" height="18" rx="5" fill="#8b7bff"/><rect x="55" y="80" width="18" height="18" rx="5" fill="#e56be0"/><rect x="80" y="80" width="18" height="18" rx="5" fill="#ff6f9c"/></svg>
+__FIM_ARQUIVO__
+mkdir -p "$D/live/includes.chroot/usr/share/icons/maceeeos/scalable/apps"
+cat > "$D/live/includes.chroot/usr/share/icons/maceeeos/scalable/apps/org.gnome.Software.svg" <<'__FIM_ARQUIVO__'
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff8a5c"/><stop offset="1" stop-color="#e0366f"/></linearGradient></defs><rect x="6" y="6" width="116" height="116" rx="28" fill="url(#g)"/><path d="M34 48h60l-5 50H39z" fill="#fff"/><path d="M50 54V42a14 14 0 0 1 28 0v12" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/></svg>
+__FIM_ARQUIVO__
+mkdir -p "$D/live/includes.chroot/usr/share/icons/maceeeos/scalable/apps"
+cat > "$D/live/includes.chroot/usr/share/icons/maceeeos/scalable/apps/org.xfce.settings.manager.svg" <<'__FIM_ARQUIVO__'
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a9b0b8"/><stop offset="1" stop-color="#5c646d"/></linearGradient></defs><rect x="6" y="6" width="116" height="116" rx="28" fill="url(#g)"/><circle cx="64" cy="64" r="27" fill="none" stroke="#fff" stroke-width="12"/><circle cx="64" cy="64" r="31" fill="none" stroke="#fff" stroke-width="14" stroke-dasharray="12 12.35"/><circle cx="64" cy="64" r="8" fill="#fff"/></svg>
+__FIM_ARQUIVO__
+mkdir -p "$D/live/includes.chroot/usr/share/icons/maceeeos/scalable/apps"
+cat > "$D/live/includes.chroot/usr/share/icons/maceeeos/scalable/apps/org.xfce.terminal.svg" <<'__FIM_ARQUIVO__'
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3a4046"/><stop offset="1" stop-color="#15181b"/></linearGradient></defs><rect x="6" y="6" width="116" height="116" rx="28" fill="url(#g)"/><path d="M32 42l22 20-22 20" fill="none" stroke="#65d64b" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><rect x="62" y="80" width="34" height="9" rx="4" fill="#fff"/></svg>
+__FIM_ARQUIVO__
+mkdir -p "$D/live/includes.chroot/usr/share/icons/maceeeos/scalable/apps"
+cat > "$D/live/includes.chroot/usr/share/icons/maceeeos/scalable/apps/org.xfce.thunar.svg" <<'__FIM_ARQUIVO__'
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#63c0ff"/><stop offset="1" stop-color="#1b74e4"/></linearGradient></defs><rect x="6" y="6" width="116" height="116" rx="28" fill="url(#g)"/><path d="M28 42q0-6 6-6h18l10 10h32q6 0 6 6v36q0 6-6 6H34q-6 0-6-6z" fill="#fff"/></svg>
+__FIM_ARQUIVO__
+mkdir -p "$D/live/includes.chroot/usr/share/icons/maceeeos/scalable/places"
+cat > "$D/live/includes.chroot/usr/share/icons/maceeeos/scalable/places/user-trash-full.svg" <<'__FIM_ARQUIVO__'
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#c9d0d6"/><stop offset="1" stop-color="#7f8a94"/></linearGradient></defs><rect x="6" y="6" width="116" height="116" rx="28" fill="url(#g)"/><path d="M48 40q4-16 22-12 12 6 12 18z" fill="#fff" opacity=".75"/><path d="M38 44h52l-6 56H44z" fill="#fff"/><rect x="32" y="32" width="64" height="8" rx="4" fill="#fff"/><rect x="52" y="24" width="24" height="10" rx="4" fill="#fff"/></svg>
+__FIM_ARQUIVO__
+mkdir -p "$D/live/includes.chroot/usr/share/icons/maceeeos/scalable/places"
+cat > "$D/live/includes.chroot/usr/share/icons/maceeeos/scalable/places/user-trash.svg" <<'__FIM_ARQUIVO__'
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#c9d0d6"/><stop offset="1" stop-color="#7f8a94"/></linearGradient></defs><rect x="6" y="6" width="116" height="116" rx="28" fill="url(#g)"/><path d="M38 44h52l-6 56H44z" fill="#fff"/><rect x="32" y="32" width="64" height="8" rx="4" fill="#fff"/><rect x="52" y="24" width="24" height="10" rx="4" fill="#fff"/></svg>
 __FIM_ARQUIVO__
 mkdir -p "$D/live/includes.chroot/usr/share/maceeeos"
 cat > "$D/live/includes.chroot/usr/share/maceeeos/DUAL-BOOT.txt" <<'__FIM_ARQUIVO__'
@@ -647,6 +758,86 @@ ANTES: faça backup dos seus arquivos em um pendrive ou HD externo.
    volte.
 6. No GRUB, o destino normal é o disco (ex.: /dev/sda), não uma partição.
    Isso substitui o menu de boot do Q4OS pelo do MacEeeOS, que deve listar o Q4OS.
+__FIM_ARQUIVO__
+mkdir -p "$D/live/includes.chroot/usr/share/maceeeos"
+cat > "$D/live/includes.chroot/usr/share/maceeeos/launchpad.rasi" <<'__FIM_ARQUIVO__'
+configuration { show-icons: true; icon-theme: "maceeeos"; drun-display-format: "{name}"; hover-select: true; me-select-entry: ""; me-accept-entry: "MousePrimary"; }
+* { background-color: transparent; text-color: #f2f7f4; font: "Inter 10"; }
+window { fullscreen: true; background-color: #101b20ee; padding: 5% 9%; }
+mainbox { children: [ inputbar, listview ]; spacing: 24px; }
+inputbar { children: [ entry ]; background-color: #ffffff22; border-radius: 10px; padding: 8px 14px; margin: 0px 28%; }
+entry { placeholder: "Buscar"; placeholder-color: #c8d2ce; }
+listview { columns: 6; lines: 3; flow: horizontal; fixed-height: true; spacing: 10px; }
+element { orientation: vertical; padding: 12px 4px; spacing: 8px; border-radius: 14px; }
+element selected { background-color: #ffffff2a; }
+element-icon { size: 56px; horizontal-align: 0.5; }
+element-text { horizontal-align: 0.5; }
+__FIM_ARQUIVO__
+mkdir -p "$D/live/includes.chroot/usr/share/maceeeos/menu-apps"
+cat > "$D/live/includes.chroot/usr/share/maceeeos/menu-apps/maceeeos-ajustes.desktop" <<'__FIM_ARQUIVO__'
+[Desktop Entry]
+Type=Application
+Name=Ajustes do Sistema
+Exec=xfce4-settings-manager
+Icon=org.xfce.settings.manager
+__FIM_ARQUIVO__
+mkdir -p "$D/live/includes.chroot/usr/share/maceeeos/menu-apps"
+cat > "$D/live/includes.chroot/usr/share/maceeeos/menu-apps/maceeeos-apps.desktop" <<'__FIM_ARQUIVO__'
+[Desktop Entry]
+Type=Application
+Name=Aplicativos
+Exec=rofi -show drun -icon-theme maceeeos -theme /usr/share/maceeeos/launchpad.rasi
+Icon=maceeeos-launchpad
+__FIM_ARQUIVO__
+mkdir -p "$D/live/includes.chroot/usr/share/maceeeos/menu-apps"
+cat > "$D/live/includes.chroot/usr/share/maceeeos/menu-apps/maceeeos-bloquear.desktop" <<'__FIM_ARQUIVO__'
+[Desktop Entry]
+Type=Application
+Name=Bloquear Tela
+Exec=xflock4
+Icon=system-lock-screen
+__FIM_ARQUIVO__
+mkdir -p "$D/live/includes.chroot/usr/share/maceeeos/menu-apps"
+cat > "$D/live/includes.chroot/usr/share/maceeeos/menu-apps/maceeeos-loja.desktop" <<'__FIM_ARQUIVO__'
+[Desktop Entry]
+Type=Application
+Name=Loja de Apps
+Exec=gnome-software
+Icon=org.gnome.Software
+__FIM_ARQUIVO__
+mkdir -p "$D/live/includes.chroot/usr/share/maceeeos/menu-apps"
+cat > "$D/live/includes.chroot/usr/share/maceeeos/menu-apps/maceeeos-sair.desktop" <<'__FIM_ARQUIVO__'
+[Desktop Entry]
+Type=Application
+Name=Desligar, Reiniciar ou Sair
+Exec=xfce4-session-logout
+Icon=system-shutdown
+__FIM_ARQUIVO__
+mkdir -p "$D/live/includes.chroot/usr/share/maceeeos/menu-apps"
+cat > "$D/live/includes.chroot/usr/share/maceeeos/menu-apps/maceeeos-sobre.desktop" <<'__FIM_ARQUIVO__'
+[Desktop Entry]
+Type=Application
+Name=Sobre o MacEeeOS
+Exec=xfce4-about
+Icon=help-about
+__FIM_ARQUIVO__
+mkdir -p "$D/live/includes.chroot/usr/share/maceeeos/menu-apps"
+cat > "$D/live/includes.chroot/usr/share/maceeeos/menu-apps/maceeeos-suspender.desktop" <<'__FIM_ARQUIVO__'
+[Desktop Entry]
+Type=Application
+Name=Suspender
+Exec=xfce4-session-logout --suspend
+Icon=system-suspend
+__FIM_ARQUIVO__
+mkdir -p "$D/live/includes.chroot/usr/share/maceeeos"
+cat > "$D/live/includes.chroot/usr/share/maceeeos/pera.menu" <<'__FIM_ARQUIVO__'
+<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN" "http://www.freedesktop.org/standards/menu-spec/menu-1.0.dtd">
+<Menu>
+  <Name>MacEeeOS</Name>
+  <AppDir>/usr/share/maceeeos/menu-apps</AppDir>
+  <Include><Filename>maceeeos-sobre.desktop</Filename><Filename>maceeeos-ajustes.desktop</Filename><Filename>maceeeos-loja.desktop</Filename><Filename>maceeeos-apps.desktop</Filename><Filename>maceeeos-suspender.desktop</Filename><Filename>maceeeos-bloquear.desktop</Filename><Filename>maceeeos-sair.desktop</Filename></Include>
+  <Layout><Filename>maceeeos-sobre.desktop</Filename><Separator/><Filename>maceeeos-ajustes.desktop</Filename><Filename>maceeeos-loja.desktop</Filename><Filename>maceeeos-apps.desktop</Filename><Separator/><Filename>maceeeos-suspender.desktop</Filename><Filename>maceeeos-bloquear.desktop</Filename><Filename>maceeeos-sair.desktop</Filename></Layout>
+</Menu>
 __FIM_ARQUIVO__
 mkdir -p "$D/live/includes.chroot/usr/share/plymouth/themes/maceeeos"
 cat > "$D/live/includes.chroot/usr/share/plymouth/themes/maceeeos/maceeeos.plymouth" <<'__FIM_ARQUIVO__'
@@ -793,6 +984,10 @@ blueman
 firefox-esr
 firefox-esr-l10n-pt-br
 synaptic
+# Loja, tela de aplicativos e animações
+gnome-software
+rofi
+picom
 gparted
 # Firmware (NÃO livre; necessário para o Wi-Fi do Eee PC - ver docs/RELATORIO.md)
 firmware-misc-nonfree
